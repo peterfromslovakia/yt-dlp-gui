@@ -3,23 +3,46 @@ const os = require('os')
 const path = require('path')
 const { execFile } = require('child_process')
 
-// GUI aplikácie na macOS nededia PATH z terminálu, preto hľadáme na známych miestach.
+const isWindows = process.platform === 'win32'
+
+// GUI apps on macOS don't inherit PATH from the terminal; search known locations explicitly.
+// Bundled binaries (resources/bin) are listed last — system installations take priority,
+// bundled serve as a fallback for users who have nothing installed.
 const SEARCH_DIRS = [
+  // macOS: Homebrew (Apple Silicon and Intel)
   '/opt/homebrew/bin',
   '/usr/local/bin',
+  // macOS/Linux: system paths
   '/usr/bin',
   '/opt/local/bin',
-  ...(process.env.PATH || '').split(path.delimiter)
+  // Linux: Homebrew on Linux
+  '/home/linuxbrew/.linuxbrew/bin',
+  '/opt/linuxbrew/bin',
+  // Windows: common install locations
+  ...(isWindows ? [
+    path.join(process.env.LOCALAPPDATA || '', 'Programs', 'yt-dlp'),
+    path.join(process.env.USERPROFILE || '', 'bin'),
+    path.join(process.env.USERPROFILE || '', 'scoop', 'shims'),
+    'C:\\tools\\ffmpeg\\bin',
+    'C:\\ffmpeg\\bin',
+  ] : []),
+  ...(process.env.PATH || '').split(path.delimiter),
+  // Bundled binaries (fallback — only in packaged app via extraResources)
+  ...(process.resourcesPath ? [path.join(process.resourcesPath, 'bin')] : [])
 ]
 
 function findBinary(name) {
+  // On Windows, try both name.exe and plain name.
+  const candidates = isWindows ? [`${name}.exe`, name] : [name]
   for (const dir of SEARCH_DIRS) {
     if (!dir) continue
-    const full = path.join(dir, name)
-    try {
-      fs.accessSync(full, fs.constants.X_OK)
-      return full
-    } catch {}
+    for (const candidate of candidates) {
+      const full = path.join(dir, candidate)
+      try {
+        fs.accessSync(full, fs.constants.X_OK)
+        return full
+      } catch {}
+    }
   }
   return null
 }
@@ -60,7 +83,8 @@ async function checkTools() {
     encoders: {
       hevc_hw: encOut.includes('hevc_videotoolbox'),
       h264_hw: encOut.includes('h264_videotoolbox')
-    }
+    },
+    platform: process.platform
   }
 }
 

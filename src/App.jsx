@@ -58,6 +58,18 @@ function Segmented({ value, options, onChange, labels }) {
   )
 }
 
+const COOKIE_BROWSERS = ['chrome', 'firefox', 'safari', 'brave', 'edge', 'opera', 'chromium', 'vivaldi']
+
+function installCmd(platform, missingNames) {
+  const pkgs = missingNames.join(' ')
+  if (platform === 'win32') {
+    const winPkgs = missingNames.map((n) => (n === 'yt-dlp' ? 'yt-dlp.yt-dlp' : 'Gyan.FFmpeg')).join(' ')
+    return `winget install ${winPkgs}`
+  }
+  if (platform === 'linux') return `sudo apt install ${pkgs}`
+  return `brew install ${pkgs}`
+}
+
 function Options({ t, opts, setOpts, qualities, tools, chipMode }) {
   const set = (patch) => setOpts((o) => ({ ...o, ...patch }))
   const hasQ = qualities && qualities.length > 0
@@ -149,6 +161,19 @@ function Options({ t, opts, setOpts, qualities, tools, chipMode }) {
           <span>{t('audioFormat')}</span>
           <Segmented value={opts.audioFormat} options={AUDIO_FORMATS} onChange={(audioFormat) => set({ audioFormat })} />
         </div>
+      )}
+
+      <label className="field">
+        <span>{t('cookies')}</span>
+        <select value={opts.cookies || 'none'} onChange={(e) => set({ cookies: e.target.value })}>
+          <option value="none">{t('cookies.none')}</option>
+          {COOKIE_BROWSERS.map((b) => (
+            <option key={b} value={b}>{b.charAt(0).toUpperCase() + b.slice(1)}</option>
+          ))}
+        </select>
+      </label>
+      {opts.cookies && opts.cookies !== 'none' && (
+        <p className="muted note">{t('cookies.hint')}</p>
       )}
 
       <div className="checks">
@@ -252,7 +277,7 @@ function InfoCard({ t, info, opts, setOpts, onAdd, tools, chipMode }) {
   )
 }
 
-function JobRow({ t, job, onRemove }) {
+function JobRow({ t, job, onRemove, onRetry }) {
   const active = ACTIVE.includes(job.status)
   const finished = FINISHED.includes(job.status)
   const q = job.height ? `${job.height}p${job.fps > 30 ? job.fps : ''}` : t('job.max')
@@ -297,6 +322,7 @@ function JobRow({ t, job, onRemove }) {
       <div className="job-actions">
         {(active || job.status === 'queued') && <button onClick={() => window.api.cancelJob(job.id)}>{t('cancel')}</button>}
         {job.status === 'done' && <button onClick={() => window.api.revealJob(job.id)}>{t('reveal')}</button>}
+        {job.status === 'error' && <button onClick={() => onRetry(job)}>{t('retry')}</button>}
         {finished && <button onClick={() => onRemove(job.id)}>{t('remove')}</button>}
       </div>
     </li>
@@ -330,6 +356,7 @@ export default function App() {
     convert: 'none',
     convertQuality: 'standard',
     keepOriginal: true,
+    cookies: 'none',
     subs: false,
     thumb: false
   })
@@ -423,6 +450,15 @@ export default function App() {
   const changeLang = (l) => {
     setLang(l)
     saveLang(l)
+    if (hasApi) window.api.setSettings({ lang: l })
+  }
+
+  async function retryJob(job) {
+    const added = await window.api.addJobs([job])
+    if (added && added.length) {
+      window.api.removeJob(job.id)
+      setJobs((list) => [...list.filter((j) => j.id !== job.id), ...added])
+    }
   }
 
   const changeChip = async (mode) => {
@@ -468,11 +504,13 @@ export default function App() {
   const missingNames = tools ? [!tools.ytdlp.path && 'yt-dlp', !tools.ffmpeg.path && 'ffmpeg'].filter(Boolean) : []
   const busy = jobs.some((j) => ACTIVE.includes(j.status))
   const hwAvailable = tools && (tools.encoders.hevc_hw || tools.encoders.h264_hw)
+  const platform = hasApi ? window.api.platform : 'darwin'
+  const isMac = platform === 'darwin'
 
   return (
     <div className="app" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       <header>
-        <div className="drag" />
+        {isMac && <div className="drag" />}
         <h1>{t('app.title')}</h1>
         <div className="outdir">
           <span className="muted">{t('saveTo')}</span>
@@ -508,7 +546,9 @@ export default function App() {
       {missing && (
         <div className="warn">
           <strong>{t('missing.title')}</strong> {missingNames.join(', ')}{' '}
-          {t('missing.body', { cmd: 'brew install yt-dlp ffmpeg' })}
+          {t(platform === 'win32' ? 'missing.body.win' : platform === 'linux' ? 'missing.body.linux' : 'missing.body', {
+            cmd: installCmd(platform, missingNames)
+          })}
         </div>
       )}
 
@@ -559,7 +599,7 @@ export default function App() {
         ) : (
           <ul className="jobs">
             {jobs.map((j) => (
-              <JobRow key={j.id} t={t} job={j} onRemove={removeJob} />
+              <JobRow key={j.id} t={t} job={j} onRemove={removeJob} onRetry={retryJob} />
             ))}
           </ul>
         )}

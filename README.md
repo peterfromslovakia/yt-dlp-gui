@@ -1,54 +1,88 @@
 # YT Downloader
 
-Desktop appka (Electron + React) nad yt-dlp a ffmpeg. Vložíš odkaz, vyberieš kvalitu a formát (MP4, MOV, MKV alebo len zvuk) a appka to stiahne.
+Desktop app (Electron + React) for downloading YouTube videos via yt-dlp and ffmpeg. Paste a link, choose quality and format, and the app downloads it — no terminal, no manual tool installation required.
 
-## Požiadavky (macOS)
+**Supported platforms:** macOS (Apple Silicon and Intel), Windows x64, Linux x64
+
+## Download
+
+Go to [Releases](../../releases) and download the installer for your platform:
+
+| Platform | File |
+|---|---|
+| macOS (Apple Silicon / Intel) | `YT Downloader-x.x.x-arm64.dmg` / `-x64.dmg` |
+| Windows | `YT Downloader-x.x.x-x64.exe` (NSIS installer) |
+| Linux | `YT Downloader-x.x.x-x64.AppImage` |
+
+The app bundles yt-dlp, ffmpeg and ffprobe — nothing else needs to be installed.
+
+> **macOS note:** The app is not signed or notarized. On first launch, right-click the app and choose Open, then confirm.
+
+## Features
+
+- Single video, playlist or channel (pick individual items)
+- Quality selection based on what YouTube offers for that video
+- Video formats: MP4, MOV, MKV. Audio only: MP3, M4A, WAV
+- Optional re-encoding to H.264 or HEVC (useful for DaVinci Resolve and QuickTime at 1440p / 4K)
+- Browser cookies support for age-restricted or private videos (Chrome, Firefox, Safari, Brave, Edge, Opera)
+- Subtitles (SK, CS, EN as .srt) and thumbnail image
+- Queue with two parallel downloads, progress bar, speed, ETA, cancel
+- Retry button for failed downloads
+- Notifications on completion
+
+## Updates
+
+- **yt-dlp:** The app checks for a newer yt-dlp version on GitHub at startup and shows an update button. YouTube regularly changes its internals — keep yt-dlp current for reliable downloads.
+- **App:** A new release banner appears when a newer app version is available on GitHub.
+
+## Security
+
+- Window runs with `contextIsolation` and `sandbox`, no `nodeIntegration`, restricted permissions (notifications only).
+- IPC messages are accepted only from the app's own page.
+- URLs are validated (http/https only) and passed to yt-dlp as arguments, never through a shell.
+- DevTools are disabled in production builds.
+
+## Building from source
+
+Requirements: Node.js 18+, npm.
 
 ```bash
-brew install yt-dlp ffmpeg
-```
-
-## Spustenie
-
-```bash
+git clone https://github.com/peterfromslovakia/yt-downloader.git
+cd yt-downloader
 npm install
-npm run dev      # vývojový režim s hot reloadom
-npm run start    # build a spustenie
-npm run dist     # vytvorí .dmg v priečinku release/
 ```
 
-## Zabalenie do aplikácie (macOS, Apple Silicon)
+**Development (hot reload):**
+```bash
+npm run dev
+```
+
+**Build installer for the current platform:**
+```bash
+npm run dist        # full installer (.dmg / .exe / .AppImage)
+npm run dist:dir    # quick test: unpacked app without installer
+```
+
+`npm run dist` automatically downloads yt-dlp, ffmpeg and ffprobe into `resources/bin/` before building. To download them separately:
+```bash
+npm run prepare:tools
+```
+
+**Cross-platform builds via GitHub Actions:**
+
+The included workflow (`.github/workflows/release.yml`) builds all platforms automatically. Push a version tag to trigger it:
 
 ```bash
-npm install
-npm run dist:dir   # rýchly test: release/mac-arm64/YT Downloader.app
-npm run dist       # hotový inštalátor: release/YT Downloader-<verzia>-arm64.dmg
+git tag v0.1.0
+git push origin v0.1.0
 ```
-Otvor `.dmg` a presuň appku do Aplikácií. Appka potrebuje `yt-dlp` a `ffmpeg` z Homebrew (`brew install yt-dlp ffmpeg`).
-Build nie je podpísaný ani notarizovaný, čo stačí na osobné použitie. Ak ju niekomu pošleš, macOS zobrazí varovanie a treba ju otvoriť cez pravé tlačidlo a Otvoriť.
 
-## Funkcie
+GitHub Actions will build macOS arm64 DMG, macOS x64 DMG, Windows NSIS installer and Linux AppImage, then create a GitHub Release with all four files attached. No local cross-compilation tools needed.
 
-- Jedno video, playlist alebo kanál (výber položiek)
-- Kvalita podľa toho, čo YouTube pre dané video ponúka
-- Formáty videa: MP4, MOV, MKV. Zvuk: MP3, M4A, WAV
-- Voliteľné prekódovanie do H.264 a AAC (kompatibilita s DaVinci Resolve a QuickTime pri 1440p a 4K)
-- Titulky (SK, CS, EN ako .srt) a náhľadový obrázok
-- Fronta s dvoma paralelnými sťahovaniami, progress, rýchlosť a ETA, zrušenie
+## License
 
-## Aktualizácie
+MIT — see [LICENSE](LICENSE). Note: bundled ffmpeg is licensed under LGPL 2.1+ (the static build from ffmpeg-static). yt-dlp is licensed under the Unlicense.
 
-- **yt-dlp:** appka pri štarte porovná tvoju verziu s najnovšou na GitHube a ponúkne tlačidlo na aktualizáciu (cez `brew upgrade yt-dlp`, alebo `yt-dlp -U` pri inej inštalácii). YouTube mení svoje rozhranie, takže bez aktualizácie sťahovanie po čase prestane fungovať.
-- **Appka:** pri novom vydaní na GitHube sa zobrazí upozornenie s odkazom na stiahnutie. Automatická tichá aktualizácia vyžaduje podpísanú a notarizovanú appku (Apple Developer účet).
-- Kontrolu pri štarte možno vypnúť v nastaveniach.
+## Disclaimer
 
-## Bezpečnosť
-
-- Okno beží s `contextIsolation` a `sandbox`, bez `nodeIntegration`, so zakázanými oprávneniami (povolené sú len notifikácie).
-- IPC správy prijíma len z vlastnej stránky appky.
-- Odkazy sa overujú (len http a https) a do `yt-dlp` sa odovzdávajú ako argumenty, nie cez shell.
-- Zraniteľnosti v závislostiach kontroluj príkazom `npm run audit:runtime` (len balíky, ktoré sa dostanú do appky) a `npm audit` (vrátane nástrojov na build). Electron aktualizuj pravidelne, podporované sú len posledné tri hlavné verzie.
-
-## Poznámka
-
-Sťahuj len vlastný obsah, videá s Creative Commons licenciou alebo so súhlasom autora. Sťahovanie cudzích videí porušuje podmienky používania YouTube.
+Only download your own content, Creative Commons videos, or videos with the author's permission. Downloading other people's videos violates YouTube's Terms of Service.
