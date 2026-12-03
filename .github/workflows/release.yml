@@ -18,9 +18,6 @@ jobs:
           - os: macos-15        # Apple Silicon
             args: --mac --arm64
             artifact: mac-arm64
-          - os: macos-13        # Intel
-            args: --mac --x64
-            artifact: mac-x64
           - os: windows-latest
             args: --win --x64
             artifact: win-x64
