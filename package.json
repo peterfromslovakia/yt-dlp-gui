@@ -2,6 +2,7 @@
   "name": "yt-downloader",
   "version": "0.1.0",
   "description": "Jednoduchý desktop downloader nad yt-dlp a ffmpeg",
+  "author": "Peter Obala",
   "main": "electron/main.js",
   "private": true,
   "scripts": {
@@ -9,32 +10,50 @@
     "build": "vite build",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder",
-    "audit:runtime": "npm audit --omit=dev"
+    "audit:runtime": "npm audit --omit=dev",
+    "dist:dir": "npm run build && electron-builder --dir"
   },
-  "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",
     "concurrently": "^9.0.0",
     "cross-env": "^7.0.3",
     "electron": "^45.6.0",
     "electron-builder": "^26.18.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "vite": "^5.4.0",
     "wait-on": "^8.0.0"
   },
   "build": {
     "appId": "sk.zmojhoobjektivu.ytdownloader",
     "productName": "YT Downloader",
+    "copyright": "Created by Peter Obala",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
     "files": [
       "dist/**",
       "electron/**",
       "package.json"
     ],
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
     "mac": {
       "category": "public.app-category.video",
-      "target": "dmg"
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "identity": null
+    },
+    "dmg": {
+      "title": "${productName} ${version}"
     }
   }
 }

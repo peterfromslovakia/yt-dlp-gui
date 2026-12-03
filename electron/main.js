@@ -263,6 +263,13 @@ app.whenReady().then(() => {
   // Povolené sú len notifikácie, všetky ostatné oprávnenia (kamera, poloha, ...) zamietame.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'notifications'))
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'notifications')
+  // Ikona v Docku aj pri vývojovom spustení (v zabalenej appke ju dodá samotný balík).
+  if (process.platform === 'darwin' && app.dock) {
+    try {
+      const icon = path.join(__dirname, '..', 'build', 'icon.png')
+      if (fs.existsSync(icon)) app.dock.setIcon(icon)
+    } catch {}
+  }
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

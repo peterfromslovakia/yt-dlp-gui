@@ -17,6 +17,16 @@ npm run start    # build a spustenie
 npm run dist     # vytvorí .dmg v priečinku release/
 ```
 
+## Zabalenie do aplikácie (macOS, Apple Silicon)
+
+```bash
+npm install
+npm run dist:dir   # rýchly test: release/mac-arm64/YT Downloader.app
+npm run dist       # hotový inštalátor: release/YT Downloader-<verzia>-arm64.dmg
+```
+Otvor `.dmg` a presuň appku do Aplikácií. Appka potrebuje `yt-dlp` a `ffmpeg` z Homebrew (`brew install yt-dlp ffmpeg`).
+Build nie je podpísaný ani notarizovaný, čo stačí na osobné použitie. Ak ju niekomu pošleš, macOS zobrazí varovanie a treba ju otvoriť cez pravé tlačidlo a Otvoriť.
+
 ## Funkcie
 
 - Jedno video, playlist alebo kanál (výber položiek)
