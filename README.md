@@ -16,6 +16,14 @@ Go to [Releases](../../releases) and download the installer for your platform:
 
 The app bundles yt-dlp, ffmpeg and ffprobe — nothing else needs to be installed.
 
+**System requirements:**
+
+| Platform | Minimum version |
+|---|---|
+| macOS | macOS 15 Sequoia |
+| Windows | Windows 10 64-bit |
+| Linux | Ubuntu 20.04 / Fedora 36 or equivalent |
+
 > **macOS note:** The app is not signed or notarized. On first launch, right-click the app and choose Open, then confirm.
 
 ## Features
