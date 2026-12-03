@@ -37,9 +37,17 @@ function saveSettings(s) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true })
   fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2))
 }
+function quitDialogStrings() {
+  const lang = loadSettings().lang || 'sk'
+  return lang === 'sk'
+    ? { title: 'Prebieha sťahovanie', message: 'Skutočne chceš zatvoriť?', detail: 'Všetky bežiace sťahovania sa zrušia.', buttons: ['Zatvoriť', 'Pokračovať'] }
+    : { title: 'Downloads running', message: 'Really close?', detail: 'All running downloads will be cancelled.', buttons: ['Close app', 'Keep running'] }
+}
 function defaultOutDir() {
   return path.join(app.getPath('downloads'), 'YT Downloader')
 }
+
+let quitConfirmed = false
 
 function createWindow() {
   win = new BrowserWindow({
@@ -59,6 +67,11 @@ function createWindow() {
   if (isDev) win.loadURL('http://localhost:5173')
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
 
+  // Zakáž DevTools v produkcii.
+  if (!isDev) {
+    win.webContents.on('devtools-opened', () => win.webContents.closeDevTools())
+  }
+
   // Externé odkazy otvor v prehliadači, nie v appke.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isHttpUrl(url)) shell.openExternal(url)
@@ -66,6 +79,25 @@ function createWindow() {
   })
   win.webContents.on('will-navigate', (e, url) => {
     if (!isDev || !url.startsWith('http://localhost:5173')) e.preventDefault()
+  })
+
+  // Potvrdenie pri zatvorení okna počas aktívneho sťahovania.
+  win.on('close', (e) => {
+    if (quitConfirmed) return
+    const anyActive = [...jobs.values()].some((j) => ACTIVE.includes(j.data.status))
+    if (!anyActive) return
+    e.preventDefault()
+    const s = quitDialogStrings()
+    dialog.showMessageBox(win, {
+      type: 'warning', title: s.title, message: s.message, detail: s.detail,
+      buttons: s.buttons, defaultId: 1, cancelId: 1
+    }).then(({ response }) => {
+      if (response === 0) {
+        for (const j of jobs.values()) if (j.runner) j.runner.cancel()
+        quitConfirmed = true
+        win.destroy()
+      }
+    })
   })
 }
 
@@ -126,15 +158,16 @@ handle('tools:check', () => getTools(true))
 
 handle('settings:get', () => {
   const s = loadSettings()
-  return { outDir: s.outDir || defaultOutDir(), chipMode: s.chipMode || 'auto', autoUpdateCheck: s.autoUpdateCheck !== false }
+  return { outDir: s.outDir || defaultOutDir(), chipMode: s.chipMode || 'auto', autoUpdateCheck: s.autoUpdateCheck !== false, lang: s.lang || 'sk' }
 })
 
 handle('settings:set', (_e, patch) => {
   const s = loadSettings()
   if (patch && ['auto', 'apple', 'intel'].includes(patch.chipMode)) s.chipMode = patch.chipMode
   if (patch && typeof patch.autoUpdateCheck === 'boolean') s.autoUpdateCheck = patch.autoUpdateCheck
+  if (patch && (patch.lang === 'sk' || patch.lang === 'en')) s.lang = patch.lang
   saveSettings(s)
-  return { outDir: s.outDir || defaultOutDir(), chipMode: s.chipMode || 'auto', autoUpdateCheck: s.autoUpdateCheck !== false }
+  return { outDir: s.outDir || defaultOutDir(), chipMode: s.chipMode || 'auto', autoUpdateCheck: s.autoUpdateCheck !== false, lang: s.lang || 'sk' }
 })
 
 handle('clipboard:read', () => clipboard.readText())
@@ -182,6 +215,7 @@ handle('job:add', async (_e, payload) => {
       convertQuality: ['low', 'standard', 'high'].includes(p.convertQuality) ? p.convertQuality : 'standard',
       keepOriginal: p.keepOriginal !== false,
       hw: false,
+      cookies: ['none', 'chrome', 'firefox', 'safari', 'brave', 'edge', 'opera', 'chromium', 'vivaldi'].includes(p.cookies) ? p.cookies : 'none',
       subs: !!p.subs,
       thumb: !!p.thumb,
       outDir,
@@ -263,6 +297,16 @@ app.whenReady().then(() => {
   // Povolené sú len notifikácie, všetky ostatné oprávnenia (kamera, poloha, ...) zamietame.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'notifications'))
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'notifications')
+
+  // Odstráň macOS quarantine z bundled bináriek — inak ich Gatekeeper zablokuje pri prvom spustení.
+  if (process.platform === 'darwin' && process.resourcesPath) {
+    const { execFile } = require('child_process')
+    const binDir = path.join(process.resourcesPath, 'bin')
+    if (fs.existsSync(binDir)) {
+      execFile('xattr', ['-r', '-d', 'com.apple.quarantine', binDir], { timeout: 5000 }, () => {})
+    }
+  }
+
   // Ikona v Docku aj pri vývojovom spustení (v zabalenej appke ju dodá samotný balík).
   if (process.platform === 'darwin' && app.dock) {
     try {
@@ -276,10 +320,27 @@ app.whenReady().then(() => {
   })
 })
 
-app.on('before-quit', () => {
-  for (const j of jobs.values()) if (j.runner) j.runner.cancel()
+// Cmd+Q / menu Quit: potvrdenie, ak beží sťahovanie.
+app.on('before-quit', (e) => {
+  if (quitConfirmed) return
+  const anyActive = [...jobs.values()].some((j) => ACTIVE.includes(j.data.status))
+  if (!anyActive) {
+    for (const j of jobs.values()) if (j.runner) j.runner.cancel()
+    quitConfirmed = true
+    return
+  }
+  e.preventDefault()
+  const s = quitDialogStrings()
+  dialog.showMessageBox(win, {
+    type: 'warning', title: s.title, message: s.message, detail: s.detail,
+    buttons: s.buttons, defaultId: 1, cancelId: 1
+  }).then(({ response }) => {
+    if (response === 0) {
+      for (const j of jobs.values()) if (j.runner) j.runner.cancel()
+      quitConfirmed = true
+      app.quit()
+    }
+  })
 })
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+app.on('window-all-closed', () => app.quit())

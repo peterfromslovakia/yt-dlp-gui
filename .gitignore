@@ -2,3 +2,16 @@ node_modules
 dist
 release
 .DS_Store
+*.log
+*.lock.d
+npm-debug.log*
+.env
+.env.*
+!.env.example
+# Bundled binaries — downloaded via npm run prepare:tools, not stored in git
+resources/bin/yt-dlp
+resources/bin/yt-dlp.exe
+resources/bin/ffmpeg
+resources/bin/ffmpeg.exe
+resources/bin/ffprobe
+resources/bin/ffprobe.exe

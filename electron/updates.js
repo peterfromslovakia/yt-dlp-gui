@@ -33,7 +33,9 @@ async function latestRelease(repo) {
   })
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`GitHub ${res.status}`)
-  const j = await res.json()
+  const text = await res.text()
+  if (text.length > 100_000) throw new Error('GitHub response too large')
+  const j = JSON.parse(text)
   return { tag: j.tag_name, url: j.html_url }
 }
 

@@ -129,6 +129,9 @@ function buildArgs(job, outDir, ffmpegPath) {
     args.push('-o', path.join(outDir, `%(title).150B${suffix}.%(ext)s`))
   }
 
+  if (job.cookies && job.cookies !== 'none') {
+    args.push('--cookies-from-browser', job.cookies)
+  }
   if (job.subs) {
     args.push('--write-subs', '--write-auto-subs', '--sub-langs', 'sk,cs,en', '--convert-subs', 'srt')
   }
