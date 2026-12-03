@@ -2,12 +2,24 @@ node_modules
 dist
 release
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
 *.log
 *.lock.d
 npm-debug.log*
 .env
 .env.*
 !.env.example
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
 # Bundled binaries — downloaded via npm run prepare:tools, not stored in git
 resources/bin/yt-dlp
 resources/bin/yt-dlp.exe
