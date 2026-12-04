@@ -16,6 +16,9 @@ contextBridge.exposeInMainWorld('api', {
   removeJob: (id) => ipcRenderer.invoke('job:remove', id),
   revealJob: (id) => ipcRenderer.invoke('job:reveal', id),
   openFolder: () => ipcRenderer.invoke('folder:open'),
+  getHistory: () => ipcRenderer.invoke('history:get'),
+  clearHistory: () => ipcRenderer.invoke('history:clear'),
+  revealHistory: (filePath) => ipcRenderer.invoke('history:reveal', filePath),
   onJobUpdate: (cb) => {
     const listener = (_e, data) => cb(data)
     ipcRenderer.on('job:update', listener)
