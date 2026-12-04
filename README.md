@@ -32,7 +32,7 @@ Go to [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) and d
 
 **System requirements:** macOS 15 Sequoia · Windows 10 64-bit · Ubuntu 20.04 / Fedora 36 or equivalent
 
-> **macOS note:** The app is not signed or notarized. On first launch, right-click the app and choose Open, then confirm.
+> **macOS note:** The app is not signed or notarized. On first launch, right-click the app and choose Open, then confirm. If macOS says the app is damaged, open Terminal and run: `xattr -cr /Applications/YT\ Downloader.app`
 
 ---
 
@@ -137,7 +137,7 @@ Prejdi na [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) a
 
 **Systémové požiadavky:** macOS 15 Sequoia · Windows 10 64-bit · Ubuntu 20.04 / Fedora 36 alebo ekvivalent
 
-> **Poznámka pre macOS:** Appka nie je podpísaná ani notarizovaná. Pri prvom spustení klikni pravým tlačidlom na appku, vyber Otvoriť a potvrď.
+> **Poznámka pre macOS:** Appka nie je podpísaná ani notarizovaná. Pri prvom spustení klikni pravým tlačidlom na appku, vyber Otvoriť a potvrď. Ak macOS hlási, že appka je poškodená, otvor Terminal a spusti: `xattr -cr /Applications/YT\ Downloader.app`
 
 ---
 
