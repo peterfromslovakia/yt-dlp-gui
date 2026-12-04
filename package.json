@@ -1,6 +1,6 @@
 {
   "name": "yt-downloader",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Jednoduchý desktop downloader nad yt-dlp a ffmpeg",
   "author": "Peter Obala",
   "main": "electron/main.js",
@@ -41,7 +41,7 @@
       "electron/**",
       "package.json"
     ],
-    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "artifactName": "YT-Downloader-${version}-${arch}.${ext}",
     "extraResources": [
       { "from": "resources/bin", "to": "bin", "filter": ["**"] }
     ],
