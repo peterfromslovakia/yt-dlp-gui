@@ -44,7 +44,11 @@ Go to [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) and d
 - Optional re-encoding to H.264 or HEVC (useful for DaVinci Resolve and QuickTime at 1440p / 4K)
 - Browser cookies support for age-restricted or private videos (Chrome, Firefox, Safari, Brave, Edge, Opera)
 - Subtitles (SK, CS, EN as .srt) and thumbnail image
-- Queue with two parallel downloads, progress bar, speed, ETA, cancel
+- Queue with up to 4 parallel downloads (configurable), progress bar, speed, ETA, cancel
+- Download a specific segment (start/end time)
+- Filename template: title only, uploader + title, date + title, or full default
+- Persistent preferences — quality, format, encoding and other options remembered between sessions
+- Download history with reveal-in-Finder button
 - Retry button for failed downloads
 - Notifications on completion
 - SK / EN interface
@@ -149,7 +153,11 @@ Prejdi na [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) a
 - Voliteľné prekódovanie do H.264 alebo HEVC (vhodné pre DaVinci Resolve a QuickTime pri 1440p / 4K)
 - Podpora cookies prehliadača pre vekovo obmedzené alebo súkromné videá (Chrome, Firefox, Safari, Brave, Edge, Opera)
 - Titulky (SK, CS, EN ako .srt) a náhľadový obrázok
-- Fronta s dvomi paralelnými sťahovaniami, progress bar, rýchlosť, ETA, zrušenie
+- Fronta s až 4 paralelnými sťahovaniami (nastaviteľné), progress bar, rýchlosť, ETA, zrušenie
+- Stiahnutie len časti videa (začiatok/koniec časového úseku)
+- Šablóna názvu súboru: len názov, autor + názov, dátum + názov alebo plný predvolený formát
+- Pamätanie volieb — kvalita, formát, kódovanie a ďalšie nastavenia sa pamätajú medzi spusteniami
+- História stiahnutí s tlačidlom na zobrazenie súboru vo Finderi
 - Tlačidlo pre zopakovanie neúspešného sťahovania
 - Notifikácie po dokončení
 - Rozhranie SK / EN
