@@ -81,6 +81,8 @@ select { background: var(--panel2); color: var(--text); border: 1px solid var(--
 .jobs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .job { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .job-top { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.job-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.job-thumb { width: 56px; height: 36px; object-fit: cover; border-radius: 5px; flex-shrink: 0; }
 .job-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .job-meta { margin: 2px 0 8px; font-size: 12.5px; }
 .badge { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); white-space: nowrap; }
@@ -105,3 +107,22 @@ footer .created { font-weight: 600; color: var(--text); margin-bottom: 2px; }
 footer div { margin: 1px 0; }
 
 .notice { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #14283a; border: 1px solid #25506f; padding: 10px 14px; border-radius: 10px; margin-bottom: 10px; }
+
+/* time range */
+.time-range-row .time-range-inputs { display: flex; align-items: center; gap: 8px; }
+.time-input { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; width: 90px; }
+.time-input:focus { outline: none; border-color: var(--accent); }
+
+/* history */
+.history-section { margin-top: 22px; }
+.history-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 4px 0; user-select: none; }
+.history-head h2 { margin: 0; }
+.toggle-icon { font-size: 11px; color: var(--muted); margin-left: 6px; }
+.clear-btn { font-size: 12.5px; padding: 4px 10px; }
+.history-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.history-item { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.history-thumb { width: 56px; height: 36px; object-fit: cover; border-radius: 5px; flex-shrink: 0; }
+.history-info { flex: 1; min-width: 0; }
+.history-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.history-meta { font-size: 12px; margin-top: 2px; }
+.history-reveal { font-size: 12px; padding: 4px 10px; white-space: nowrap; flex-shrink: 0; }

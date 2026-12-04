@@ -5,12 +5,11 @@ const { checkTools } = require('./tools')
 const { fetchInfo, runJob, isHttpUrl } = require('./ytdlp')
 const { checkUpdates, updateYtdlp, isSafeReleaseUrl } = require('./updates')
 
-const MAX_PARALLEL = 2
 const isDev = process.env.ELECTRON_DEV === '1'
 
 let win = null
+let maxParallel = 2
 
-// IPC prijímame len z našej vlastnej stránky (dev server alebo lokálny súbor).
 function trustedSender(e) {
   const url = (e.senderFrame && e.senderFrame.url) || ''
   return isDev ? url.startsWith('http://localhost:5173') : url.startsWith('file://')
@@ -21,22 +20,31 @@ function handle(channel, fn) {
     return fn(e, ...args)
   })
 }
-const jobs = new Map() // id -> { data, runner }
-const queue = [] // id-čka čakajúcich jobov
+const jobs = new Map()
+const queue = []
 
-// ---- nastavenia (jednoduchý JSON v userData) ----
+// ---- nastavenia ----
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json')
 function loadSettings() {
-  try {
-    return JSON.parse(fs.readFileSync(settingsFile(), 'utf8'))
-  } catch {
-    return {}
-  }
+  try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) } catch { return {} }
 }
 function saveSettings(s) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true })
   fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2))
 }
+
+// ---- história stiahnutí ----
+const historyFile = () => path.join(app.getPath('userData'), 'history.json')
+function loadHistory() {
+  try { return JSON.parse(fs.readFileSync(historyFile(), 'utf8')) } catch { return [] }
+}
+function appendHistory(entry) {
+  const h = loadHistory()
+  h.unshift(entry)
+  if (h.length > 200) h.splice(200)
+  try { fs.writeFileSync(historyFile(), JSON.stringify(h, null, 2)) } catch {}
+}
+
 function quitDialogStrings() {
   const lang = loadSettings().lang || 'sk'
   return lang === 'sk'
@@ -67,12 +75,10 @@ function createWindow() {
   if (isDev) win.loadURL('http://localhost:5173')
   else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
 
-  // Zakáž DevTools v produkcii.
   if (!isDev) {
     win.webContents.on('devtools-opened', () => win.webContents.closeDevTools())
   }
 
-  // Externé odkazy otvor v prehliadači, nie v appke.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isHttpUrl(url)) shell.openExternal(url)
     return { action: 'deny' }
@@ -81,7 +87,6 @@ function createWindow() {
     if (!isDev || !url.startsWith('http://localhost:5173')) e.preventDefault()
   })
 
-  // Potvrdenie pri zatvorení okna počas aktívneho sťahovania.
   win.on('close', (e) => {
     if (quitConfirmed) return
     const anyActive = [...jobs.values()].some((j) => ACTIVE.includes(j.data.status))
@@ -104,7 +109,6 @@ function createWindow() {
 const ACTIVE = ['downloading', 'processing', 'converting']
 let blockerId = null
 
-// Počas sťahovania a prekódovania nenecháme Mac uspať.
 function updateBlocker() {
   const anyActive = [...jobs.values()].some((j) => ACTIVE.includes(j.data.status))
   if (anyActive && blockerId === null) blockerId = powerSaveBlocker.start('prevent-app-suspension')
@@ -117,12 +121,27 @@ function updateBlocker() {
 function emit(id, patch) {
   const job = jobs.get(id)
   if (!job) return
+  const prevStatus = job.data.status
   Object.assign(job.data, patch)
+  if (patch.status === 'done' && prevStatus !== 'done') {
+    appendHistory({
+      id: job.data.id,
+      title: job.data.title,
+      url: job.data.url,
+      file: job.data.file,
+      date: new Date().toISOString(),
+      mode: job.data.mode,
+      container: job.data.container,
+      audioFormat: job.data.audioFormat,
+      height: job.data.height,
+      convert: job.data.convert,
+      thumbnail: job.data.thumbnail
+    })
+  }
   if (win && !win.isDestroyed()) win.webContents.send('job:update', { id, ...patch })
   updateBlocker()
 }
 
-// Hardvérové kódovanie sa použije, ak ho ffmpeg ponúka a čip (alebo ručná voľba) to dovoľuje.
 let toolsCache = null
 async function getTools(force = false) {
   if (!toolsCache || force) toolsCache = await checkTools()
@@ -138,7 +157,7 @@ function decideHw(chipMode, tools, codec) {
 
 function pump() {
   const running = [...jobs.values()].filter((j) => ACTIVE.includes(j.data.status)).length
-  let free = MAX_PARALLEL - running
+  let free = maxParallel - running
   while (free > 0 && queue.length) {
     const id = queue.shift()
     const job = jobs.get(id)
@@ -156,9 +175,41 @@ function pump() {
 // ---- IPC ----
 handle('tools:check', () => getTools(true))
 
+const VALID_OPTS_KEYS = {
+  mode: (v) => ['video', 'audio'].includes(v),
+  container: (v) => ['mp4', 'mov', 'mkv'].includes(v),
+  audioFormat: (v) => ['mp3', 'm4a', 'wav'].includes(v),
+  convert: (v) => ['none', 'hevc', 'h264'].includes(v),
+  convertQuality: (v) => ['low', 'standard', 'high'].includes(v),
+  keepOriginal: () => true,
+  cookies: (v) => ['none', 'chrome', 'firefox', 'safari', 'brave', 'edge', 'opera', 'chromium', 'vivaldi'].includes(v),
+  subs: () => true,
+  thumb: () => true,
+  filenameStyle: (v) => ['default', 'title_only', 'uploader_title', 'date_title'].includes(v)
+}
+
+function sanitizeOpts(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const out = {}
+  for (const [k, validator] of Object.entries(VALID_OPTS_KEYS)) {
+    if (k in raw) {
+      if (typeof raw[k] === 'boolean') out[k] = raw[k]
+      else if (validator(raw[k])) out[k] = raw[k]
+    }
+  }
+  return Object.keys(out).length ? out : null
+}
+
 handle('settings:get', () => {
   const s = loadSettings()
-  return { outDir: s.outDir || defaultOutDir(), chipMode: s.chipMode || 'auto', autoUpdateCheck: s.autoUpdateCheck !== false, lang: s.lang || 'sk' }
+  return {
+    outDir: s.outDir || defaultOutDir(),
+    chipMode: s.chipMode || 'auto',
+    autoUpdateCheck: s.autoUpdateCheck !== false,
+    lang: s.lang || 'sk',
+    opts: s.opts || null,
+    maxParallel: Number(s.maxParallel) || 2
+  }
 })
 
 handle('settings:set', (_e, patch) => {
@@ -166,8 +217,24 @@ handle('settings:set', (_e, patch) => {
   if (patch && ['auto', 'apple', 'intel'].includes(patch.chipMode)) s.chipMode = patch.chipMode
   if (patch && typeof patch.autoUpdateCheck === 'boolean') s.autoUpdateCheck = patch.autoUpdateCheck
   if (patch && (patch.lang === 'sk' || patch.lang === 'en')) s.lang = patch.lang
+  if (patch && patch.opts) {
+    const sanitized = sanitizeOpts(patch.opts)
+    if (sanitized) s.opts = { ...(s.opts || {}), ...sanitized }
+  }
+  if (patch && [1, 2, 3, 4, 5].includes(Number(patch.maxParallel))) {
+    s.maxParallel = Number(patch.maxParallel)
+    maxParallel = s.maxParallel
+    setTimeout(pump, 0)
+  }
   saveSettings(s)
-  return { outDir: s.outDir || defaultOutDir(), chipMode: s.chipMode || 'auto', autoUpdateCheck: s.autoUpdateCheck !== false, lang: s.lang || 'sk' }
+  return {
+    outDir: s.outDir || defaultOutDir(),
+    chipMode: s.chipMode || 'auto',
+    autoUpdateCheck: s.autoUpdateCheck !== false,
+    lang: s.lang || 'sk',
+    opts: s.opts || null,
+    maxParallel: Number(s.maxParallel) || 2
+  }
 })
 
 handle('clipboard:read', () => clipboard.readText())
@@ -218,6 +285,9 @@ handle('job:add', async (_e, payload) => {
       cookies: ['none', 'chrome', 'firefox', 'safari', 'brave', 'edge', 'opera', 'chromium', 'vivaldi'].includes(p.cookies) ? p.cookies : 'none',
       subs: !!p.subs,
       thumb: !!p.thumb,
+      startTime: typeof p.startTime === 'string' ? p.startTime.trim() : '',
+      endTime: typeof p.endTime === 'string' ? p.endTime.trim() : '',
+      filenameStyle: ['default', 'title_only', 'uploader_title', 'date_title'].includes(p.filenameStyle) ? p.filenameStyle : 'default',
       outDir,
       status: 'queued',
       percent: 0,
@@ -259,6 +329,16 @@ handle('job:reveal', (_e, id) => {
   else shell.openPath(job.data.outDir)
 })
 
+handle('history:get', () => loadHistory())
+
+handle('history:clear', () => {
+  try { fs.writeFileSync(historyFile(), '[]') } catch {}
+})
+
+handle('history:reveal', (_e, filePath) => {
+  if (filePath && fs.existsSync(filePath)) shell.showItemInFolder(filePath)
+})
+
 handle('update:check', async () => {
   const tools = await getTools()
   try {
@@ -294,11 +374,12 @@ app.on('web-contents-created', (_e, contents) => {
 })
 
 app.whenReady().then(() => {
-  // Povolené sú len notifikácie, všetky ostatné oprávnenia (kamera, poloha, ...) zamietame.
+  const s = loadSettings()
+  maxParallel = Number(s.maxParallel) || 2
+
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'notifications'))
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'notifications')
 
-  // Odstráň macOS quarantine z bundled bináriek — inak ich Gatekeeper zablokuje pri prvom spustení.
   if (process.platform === 'darwin' && process.resourcesPath) {
     const { execFile } = require('child_process')
     const binDir = path.join(process.resourcesPath, 'bin')
@@ -307,7 +388,6 @@ app.whenReady().then(() => {
     }
   }
 
-  // Ikona v Docku aj pri vývojovom spustení (v zabalenej appke ju dodá samotný balík).
   if (process.platform === 'darwin' && app.dock) {
     try {
       const icon = path.join(__dirname, '..', 'build', 'icon.png')
@@ -320,7 +400,6 @@ app.whenReady().then(() => {
   })
 })
 
-// Cmd+Q / menu Quit: potvrdenie, ak beží sťahovanie.
 app.on('before-quit', (e) => {
   if (quitConfirmed) return
   const anyActive = [...jobs.values()].some((j) => ACTIVE.includes(j.data.status))

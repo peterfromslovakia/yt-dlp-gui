@@ -6,6 +6,27 @@ const CONTAINERS = ['mp4', 'mov', 'mkv']
 const AUDIO_FORMATS = ['mp3', 'm4a', 'wav']
 const ACTIVE = ['downloading', 'processing', 'converting']
 const FINISHED = ['done', 'error', 'cancelled']
+const FILENAME_STYLES = ['default', 'title_only', 'uploader_title', 'date_title']
+
+const DEFAULT_OPTS = {
+  mode: 'video',
+  height: 0,
+  fps: 0,
+  container: 'mkv',
+  audioFormat: 'mp3',
+  convert: 'none',
+  convertQuality: 'standard',
+  keepOriginal: true,
+  cookies: 'none',
+  subs: false,
+  thumb: false,
+  startTime: '',
+  endTime: '',
+  filenameStyle: 'default'
+}
+
+// Opts keys that are remembered between sessions (not startTime/endTime — those are video-specific)
+const PERSISTENT_OPTS = ['mode', 'container', 'audioFormat', 'convert', 'convertQuality', 'keepOriginal', 'cookies', 'subs', 'thumb', 'filenameStyle']
 
 function fmtDuration(sec) {
   if (!sec) return ''
@@ -28,7 +49,6 @@ function heightTag(h) {
 }
 
 function qualityLabel(t, q, isMax) {
-  // fps ukazujeme vždy, keď nie je 30 (napr. 24, 25, 50, 60), aby sa varianty od seba dali rozlíšiť
   const fps = q.fps !== 30 ? q.fps : ''
   const parts = [`${q.height}p${fps}${heightTag(q.height)}`]
   if (q.codecs.length) parts.push(q.codecs.join('/'))
@@ -36,7 +56,6 @@ function qualityLabel(t, q, isMax) {
   return (isMax ? t('quality.maxPrefix') : '') + parts.join(' · ')
 }
 
-// Rovnaké pravidlo ako v hlavnom procese: hardvér len ak ho ffmpeg ponúka a čip to dovoľuje.
 function engineIsHw(tools, chipMode, codec) {
   if (!tools) return false
   const has = codec === 'hevc' ? tools.encoders.hevc_hw : tools.encoders.h264_hw
@@ -44,6 +63,16 @@ function engineIsHw(tools, chipMode, codec) {
   if (chipMode === 'intel') return false
   if (chipMode === 'apple') return true
   return !!tools.chip.isAppleSilicon
+}
+
+const STATUS_ICONS = {
+  queued: '○',
+  downloading: '↓',
+  processing: '⚙',
+  converting: '↻',
+  done: '✓',
+  error: '✕',
+  cancelled: '–'
 }
 
 function Segmented({ value, options, onChange, labels }) {
@@ -162,6 +191,39 @@ function Options({ t, opts, setOpts, qualities, tools, chipMode }) {
           <Segmented value={opts.audioFormat} options={AUDIO_FORMATS} onChange={(audioFormat) => set({ audioFormat })} />
         </div>
       )}
+
+      <div className="field time-range-row">
+        <span>{t('timeRange')}</span>
+        <div className="time-range-inputs">
+          <input
+            type="text"
+            className="time-input"
+            placeholder={t('timeRange.from')}
+            value={opts.startTime}
+            onChange={(e) => set({ startTime: e.target.value })}
+          />
+          <span className="muted">–</span>
+          <input
+            type="text"
+            className="time-input"
+            placeholder={t('timeRange.to')}
+            value={opts.endTime}
+            onChange={(e) => set({ endTime: e.target.value })}
+          />
+        </div>
+      </div>
+      {(opts.startTime || opts.endTime) && (
+        <p className="muted note">{t('timeRange.hint')}</p>
+      )}
+
+      <label className="field">
+        <span>{t('filenameStyle')}</span>
+        <select value={opts.filenameStyle} onChange={(e) => set({ filenameStyle: e.target.value })}>
+          {FILENAME_STYLES.map((s) => (
+            <option key={s} value={s}>{t(`filenameStyle.${s}`)}</option>
+          ))}
+        </select>
+      </label>
 
       <label className="field">
         <span>{t('cookies')}</span>
@@ -290,6 +352,9 @@ function JobRow({ t, job, onRemove, onRetry }) {
       : `${job.container.toUpperCase()} · ${q}`
 
   const parts = [meta]
+  if (job.startTime || job.endTime) {
+    parts.push(t('job.timeRange', { from: job.startTime || '0:00', to: job.endTime || 'end' }))
+  }
   if (job.status === 'downloading') {
     if (job.speed) parts.push(job.speed)
     if (job.eta) parts.push(t('job.eta', { eta: job.eta }))
@@ -304,10 +369,13 @@ function JobRow({ t, job, onRemove, onRetry }) {
   return (
     <li className={`job ${job.status}`}>
       <div className="job-top">
-        <div className="job-title" title={job.title}>
-          {job.title}
+        <div className="job-left">
+          {job.thumbnail && <img className="job-thumb" src={job.thumbnail} alt="" />}
+          <div className="job-title" title={job.title}>{job.title}</div>
         </div>
-        <span className={`badge ${job.status}`}>{t(`status.${job.status}`)}</span>
+        <span className={`badge ${job.status}`}>
+          {STATUS_ICONS[job.status]} {t(`status.${job.status}`)}
+        </span>
       </div>
       <div className="job-meta muted">{parts.join(' · ')}</div>
       {(active || job.status === 'done') && (
@@ -329,6 +397,56 @@ function JobRow({ t, job, onRemove, onRetry }) {
   )
 }
 
+function HistorySection({ t, history, onClear, onReveal }) {
+  const [open, setOpen] = useState(false)
+  if (!history || history.length === 0) return null
+
+  return (
+    <section className="history-section">
+      <div className="history-head" onClick={() => setOpen((v) => !v)}>
+        <h2>{t('history.title', { n: history.length })} <span className="toggle-icon">{open ? '▲' : '▼'}</span></h2>
+        {open && (
+          <button
+            className="clear-btn"
+            onClick={(e) => { e.stopPropagation(); onClear() }}
+          >
+            {t('history.clear')}
+          </button>
+        )}
+      </div>
+      {open && (
+        <ul className="history-list">
+          {history.map((h) => {
+            const q = h.height ? `${h.height}p` : ''
+            const fmt = h.mode === 'audio'
+              ? (h.audioFormat || '').toUpperCase()
+              : h.convert && h.convert !== 'none'
+              ? `${(h.container || '').toUpperCase()} · ${q} → ${h.convert.toUpperCase()}`
+              : `${(h.container || '').toUpperCase()}${q ? ' · ' + q : ''}`
+            const dateStr = h.date ? new Date(h.date).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+            return (
+              <li key={h.id} className="history-item">
+                {h.thumbnail && <img className="history-thumb" src={h.thumbnail} alt="" />}
+                <div className="history-info">
+                  <div className="history-title" title={h.title}>{h.title}</div>
+                  <div className="history-meta muted">{[fmt, dateStr].filter(Boolean).join(' · ')}</div>
+                </div>
+                <button
+                  className="history-reveal"
+                  onClick={() => onReveal(h.file)}
+                  title={h.file || ''}
+                >
+                  {t('history.reveal')}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 export default function App() {
   const hasApi = typeof window !== 'undefined' && !!window.api
   const [lang, setLang] = useState(detectLang)
@@ -336,6 +454,7 @@ export default function App() {
   const [tools, setTools] = useState(null)
   const [outDir, setOutDir] = useState('')
   const [chipMode, setChipMode] = useState('auto')
+  const [maxParallel, setMaxParallel] = useState(2)
   const [url, setUrl] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -345,29 +464,26 @@ export default function App() {
   const [autoCheck, setAutoCheck] = useState(true)
   const [updating, setUpdating] = useState(false)
   const [updateMsg, setUpdateMsg] = useState('')
+  const [history, setHistory] = useState([])
   const jobsRef = useRef([])
   const tRef = useRef(t)
-  const [opts, setOpts] = useState({
-    mode: 'video',
-    height: 0,
-    fps: 0,
-    container: 'mkv',
-    audioFormat: 'mp3',
-    convert: 'none',
-    convertQuality: 'standard',
-    keepOriginal: true,
-    cookies: 'none',
-    subs: false,
-    thumb: false
-  })
+  const optsInitialized = useRef(false)
+  const [opts, setOpts] = useState(DEFAULT_OPTS)
 
-  useEffect(() => {
-    jobsRef.current = jobs
-  }, [jobs])
+  useEffect(() => { jobsRef.current = jobs }, [jobs])
   useEffect(() => {
     tRef.current = t
     document.documentElement.lang = lang
   }, [t, lang])
+
+  // Persist saveable opts when they change (after initial load)
+  useEffect(() => {
+    if (!hasApi || !optsInitialized.current) return
+    const toSave = {}
+    for (const k of PERSISTENT_OPTS) toSave[k] = opts[k]
+    const timer = setTimeout(() => window.api.setSettings({ opts: toSave }), 400)
+    return () => clearTimeout(timer)
+  }, [opts])
 
   useEffect(() => {
     if (!hasApi) return
@@ -376,10 +492,19 @@ export default function App() {
       setOutDir(s.outDir)
       setChipMode(s.chipMode || 'auto')
       setAutoCheck(s.autoUpdateCheck !== false)
+      setMaxParallel(s.maxParallel || 2)
+      if (s.opts) {
+        setOpts((o) => ({ ...o, ...s.opts }))
+      }
+      optsInitialized.current = true
       if (s.autoUpdateCheck !== false) runCheck(true)
     })
+    window.api.getHistory().then(setHistory)
     return window.api.onJobUpdate(({ id, ...patch }) => {
       setJobs((list) => list.map((j) => (j.id === id ? { ...j, ...patch } : j)))
+      if (patch.status === 'done') {
+        window.api.getHistory().then(setHistory)
+      }
       if (patch.status === 'done' || patch.status === 'error') {
         const job = jobsRef.current.find((j) => j.id === id)
         if (job && !document.hasFocus()) {
@@ -391,7 +516,7 @@ export default function App() {
     })
   }, [hasApi])
 
-  // Po načítaní videa predvyber najvyššiu kvalitu (maximum).
+  // Po načítaní videa predvyber najvyššiu kvalitu.
   useEffect(() => {
     if (info && info.kind === 'video' && info.qualities.length) {
       setOpts((o) => ({ ...o, height: info.qualities[0].height, fps: info.qualities[0].fps }))
@@ -466,6 +591,12 @@ export default function App() {
     await window.api.setSettings({ chipMode: mode })
   }
 
+  const changeParallel = async (n) => {
+    const val = Number(n)
+    setMaxParallel(val)
+    await window.api.setSettings({ maxParallel: val })
+  }
+
   async function runCheck(silent) {
     if (!silent) setUpdateMsg(tRef.current('update.checking'))
     const res = await window.api.checkUpdates()
@@ -491,6 +622,15 @@ export default function App() {
   async function toggleAutoCheck(on) {
     setAutoCheck(on)
     await window.api.setSettings({ autoUpdateCheck: on })
+  }
+
+  const clearHistory = async () => {
+    await window.api.clearHistory()
+    setHistory([])
+  }
+
+  const revealHistory = (filePath) => {
+    if (filePath) window.api.revealHistory(filePath)
   }
 
   if (!hasApi) {
@@ -529,6 +669,12 @@ export default function App() {
               <option value="auto">{t('chip.auto', { name: tools ? tools.chip.name : '...' })}</option>
               <option value="apple">{t('chip.apple')}</option>
               <option value="intel">{t('chip.intel')}</option>
+            </select>
+          </label>
+          <label className="setting">
+            <span className="muted">{t('settings.parallel')}</span>
+            <select value={maxParallel} onChange={(e) => changeParallel(e.target.value)}>
+              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
           {tools && <span className="muted hint">{hwAvailable ? t('chip.hint.hw') : t('chip.hint.sw')}</span>}
@@ -604,6 +750,8 @@ export default function App() {
           </ul>
         )}
       </section>
+
+      <HistorySection t={t} history={history} onClear={clearHistory} onReveal={revealHistory} />
 
       <footer className="muted">
         <div className="created">{t('footer.created')}</div>

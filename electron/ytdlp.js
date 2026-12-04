@@ -125,8 +125,19 @@ function buildArgs(job, outDir, ffmpegPath) {
       // Uprednostni H.264 a AAC (kompatibilné s QuickTime), ak existuje v danom rozlíšení.
       args.push('-S', 'res,vcodec:h264,acodec:aac')
     }
-    const suffix = h ? ` [${h}p${fps > 30 ? fps : ''}]` : ''
-    args.push('-o', path.join(outDir, `%(title).150B${suffix}.%(ext)s`))
+    const qualitySuffix = (job.filenameStyle !== 'title_only') && h ? ` [${h}p${fps > 30 ? fps : ''}]` : ''
+    let nameTemplate
+    if (job.filenameStyle === 'uploader_title') nameTemplate = `%(uploader).60B - %(title).120B${qualitySuffix}`
+    else if (job.filenameStyle === 'date_title') nameTemplate = `%(upload_date)s - %(title).120B${qualitySuffix}`
+    else nameTemplate = `%(title).150B${qualitySuffix}`
+    args.push('-o', path.join(outDir, `${nameTemplate}.%(ext)s`))
+  }
+
+  if (job.startTime || job.endTime) {
+    const start = job.startTime || '0'
+    const end = job.endTime || 'inf'
+    args.push('--download-sections', `*${start}-${end}`)
+    args.push('--force-keyframes-at-cuts')
   }
 
   if (job.cookies && job.cookies !== 'none') {
