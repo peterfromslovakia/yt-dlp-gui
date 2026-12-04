@@ -22,13 +22,15 @@ Built with **Electron + React** for macOS, Windows and Linux.
 
 ## Download
 
-Go to [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) and download the installer for your platform:
+Go to [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) and download **only the installer** for your platform:
 
-| Platform | File |
+| Platform | Download |
 |---|---|
-| macOS Apple Silicon | `YT Downloader-x.x.x-arm64.dmg` |
-| Windows | `YT Downloader-x.x.x-x64.exe` |
-| Linux | `YT Downloader-x.x.x-x64.AppImage` |
+| macOS Apple Silicon | `YT-Downloader-x.x.x-arm64.dmg` |
+| Windows | `YT-Downloader-x.x.x-x64.exe` |
+| Linux | `YT-Downloader-x.x.x-x86_64.AppImage` |
+
+The other files in the release (`.blockmap`, `.yml`, source code) are used internally by the app for updates — you do not need to download them.
 
 **System requirements:** macOS 15 Sequoia · Windows 10 64-bit · Ubuntu 20.04 / Fedora 36 or equivalent
 
@@ -131,13 +133,15 @@ Postavená na **Electron + React** pre macOS, Windows a Linux.
 
 ## Stiahnutie
 
-Prejdi na [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) a stiahni inštalátor pre svoju platformu:
+Prejdi na [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) a stiahni **len inštalátor** pre svoju platformu:
 
-| Platforma | Súbor |
+| Platforma | Stiahni |
 |---|---|
-| macOS Apple Silicon | `YT Downloader-x.x.x-arm64.dmg` |
-| Windows | `YT Downloader-x.x.x-x64.exe` |
-| Linux | `YT Downloader-x.x.x-x64.AppImage` |
+| macOS Apple Silicon | `YT-Downloader-x.x.x-arm64.dmg` |
+| Windows | `YT-Downloader-x.x.x-x64.exe` |
+| Linux | `YT-Downloader-x.x.x-x86_64.AppImage` |
+
+Ostatné súbory v release (`.blockmap`, `.yml`, zdrojový kód) používa appka interne na aktualizácie - nie je potrebné ich sťahovať.
 
 **Systémové požiadavky:** macOS 15 Sequoia · Windows 10 64-bit · Ubuntu 20.04 / Fedora 36 alebo ekvivalent
 
