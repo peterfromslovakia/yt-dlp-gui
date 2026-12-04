@@ -27,7 +27,6 @@ Go to [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) and d
 | Platform | File |
 |---|---|
 | macOS Apple Silicon | `YT Downloader-x.x.x-arm64.dmg` |
-| macOS Intel | `YT Downloader-x.x.x-x64.dmg` |
 | Windows | `YT Downloader-x.x.x-x64.exe` |
 | Linux | `YT Downloader-x.x.x-x64.AppImage` |
 
@@ -133,7 +132,6 @@ Prejdi na [Releases](https://github.com/peterfromslovakia/yt-dlp-gui/releases) a
 | Platforma | Súbor |
 |---|---|
 | macOS Apple Silicon | `YT Downloader-x.x.x-arm64.dmg` |
-| macOS Intel | `YT Downloader-x.x.x-x64.dmg` |
 | Windows | `YT Downloader-x.x.x-x64.exe` |
 | Linux | `YT Downloader-x.x.x-x64.AppImage` |
 

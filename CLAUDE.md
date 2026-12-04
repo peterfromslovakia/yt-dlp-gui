@@ -36,7 +36,7 @@ Desktop appka (Electron + React + Vite) nad `yt-dlp` a `ffmpeg`. Autor: Peter Ob
 ## Git
 
 - Autor commitov je nastavený na skrytý GitHub e-mail `116816584+peterfromslovakia@users.noreply.github.com`. Neprepisuj ho a nepoužívaj iný e-mail.
-- Repozitár je zatiaľ len lokálny. Nepushuj a nevytváraj vzdialený repozitár bez výslovného súhlasu.
+- Repozitár je verejný na GitHub: https://github.com/peterfromslovakia/yt-dlp-gui. Pushuj len na výslovný pokyn.
 - Zvyšné nálezy `npm audit` sú vo vývojových nástrojoch (vite, electron-builder). Nepúšťaj `npm audit fix --force`.
 
 ## Otvorené úlohy
