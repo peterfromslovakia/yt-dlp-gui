@@ -12,7 +12,8 @@
     "prepare:tools": "node scripts/download-tools.js",
     "dist": "npm run prepare:tools && npm run build && electron-builder",
     "dist:dir": "npm run prepare:tools && npm run build && electron-builder --dir",
-    "audit:runtime": "npm audit --omit=dev"
+    "audit:runtime": "npm audit --omit=dev",
+    "generate:icons": "node scripts/make-ico.js"
   },
   "devDependencies": {
     "@ffprobe-installer/ffprobe": "^2.1.2",
@@ -61,6 +62,7 @@
       "title": "${productName} ${version}"
     },
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",

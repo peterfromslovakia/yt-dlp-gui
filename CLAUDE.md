@@ -41,11 +41,18 @@ Desktop appka (Electron + React + Vite) nad `yt-dlp` a `ffmpeg`. Autor: Peter Ob
 
 ## Otvorené úlohy
 
-- Reálne otestovať sťahovanie s prekódovaním (4K, HEVC, ponechať originál), playlist, len zvuk, titulky, náhľad a zrušenie.
 - Otestovať tlačidlo aktualizácie yt-dlp, keď vyjde novšia verzia.
-- Vylepšenia: stiahnutie len časti videa, pamätanie volieb, šablóna názvu, kontrola voľného miesta, história, počet paralelných sťahovaní, voliteľne ProRes alebo DNxHR.
-- Zverejnenie: licencia, anglické README, upozornenie o podmienkach YouTube, Dependabot, GitHub Actions. Podpis a notarizácia až ak sa bude appka zdieľať.
+- Vylepšenia: kontrola voľného miesta, voliteľne ProRes alebo DNxHR.
+- Upozornenie o podmienkach YouTube priamo v rozhraní appky.
+- Podpis a notarizácia macOS buildu, keď sa bude appka zdieľať.
 - Zvážiť vstavanie yt-dlp a ffmpeg (pozor na GPL licenciu ffmpeg z Homebrew).
+
+## Dokončené (v0.2.0)
+
+- Všetky kombinácie sťahovania otestované: MP4/MKV/MOV, HEVC HW+SW, H.264, MP3/M4A/WAV, titulky, náhľad, časový úsek, zrušenie, playlist, 4K.
+- Nové funkcie v0.2.0: história, pamätanie volieb, paralelné sťahovania (nastaviteľné), šablóna názvu súboru, sťahovanie len časti videa (časový úsek).
+- Windows ICO ikona (build/icon.ico, 6 veľkostí: 16-256px).
+- Licencia (MIT), anglické README, Dependabot, GitHub Actions pre mac/win/linux buildy.
 
 ## Štýl komunikácie
 
