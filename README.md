@@ -102,7 +102,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-GitHub Actions will build macOS arm64 DMG, macOS x64 DMG, Windows NSIS installer and Linux AppImage, then create a GitHub Release with all four files.
+GitHub Actions will build macOS arm64 DMG, Windows NSIS installer and Linux AppImage, then create a GitHub Release with all three files.
 
 ---
 
@@ -207,7 +207,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-GitHub Actions zbuilduje macOS arm64 DMG, macOS x64 DMG, Windows NSIS inštalátor a Linux AppImage a vytvorí GitHub Release so všetkými štyrmi súbormi.
+GitHub Actions zbuilduje macOS arm64 DMG, Windows NSIS inštalátor a Linux AppImage a vytvorí GitHub Release so všetkými troma súbormi.
 
 ---
 
