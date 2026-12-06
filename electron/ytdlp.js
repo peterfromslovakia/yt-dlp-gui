@@ -144,7 +144,7 @@ function buildArgs(job, outDir, ffmpegPath) {
     args.push('--cookies-from-browser', job.cookies)
   }
   if (job.subs) {
-    args.push('--write-subs', '--write-auto-subs', '--sub-langs', 'sk,cs,en', '--convert-subs', 'srt')
+    args.push('--write-subs', '--write-auto-subs', '--sub-langs', 'sk,cs,en', '--convert-subs', 'srt', '--ignore-errors')
   }
   if (job.thumb) {
     args.push('--write-thumbnail', '--convert-thumbnails', 'jpg')
