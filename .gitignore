@@ -20,6 +20,9 @@ npm-debug.log*
 *.ntvs*
 *.njsproj
 *.sln
+# Lokálne instrukcie pre Claude — nie pre git
+CLAUDE.md
+
 # Bundled binaries — downloaded via npm run prepare:tools, not stored in git
 resources/bin/yt-dlp
 resources/bin/yt-dlp.exe
